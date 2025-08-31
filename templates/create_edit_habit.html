@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ habit and 'Edit Habit' or 'Create Habit' }}</h2>
+<form method="post" style="display: flex; flex-direction: column; gap: 15px; max-width: 400px;">
+
+    <!-- Name -->
+    <label for="name">Habit Name:</label>
+    <input type="text" id="name" name="name" value="{{ habit.name if habit else '' }}" required/>
+
+    <!--Type-->
+    <label for="habit_type">Type:</label>
+    <select id="habit_type" name="habit_type" required>
+        <option value="static" {% if habit and habit.habit_type == 'static' %}selected{% endif %}>Static</option>
+        <option value="dynamic" {% if habit and habit.habit_type == 'dynamic' %}selected{% endif %}>Dynamic</option>
+    </select>
+
+    <!--Days-->
+    <fieldset>
+        <legend>Days:</legend>
+        {% set days = habit.days if habit else [0,0,0,0,0,0,0] %}
+        
+        <div>
+            <input type="checkbox" id="day1" name="days" value="0"
+                {% if days[0] == 1 %} checked {% endif %}>
+            <label for="day1">Monday</label>
+        </div>
+        <div>
+            <input type="checkbox" id="day2" name="days" value="1"
+                {% if days[1] == 1 %} checked {% endif %}>
+            <label for="day2">Tuesday</label>
+        </div>
+        <div>
+            <input type="checkbox" id="day3" name="days" value="2"
+                {% if days[2] == 1 %} checked {% endif %}>
+            <label for="day3">Wednesday</label>
+        </div>
+        <div>
+            <input type="checkbox" id="day4" name="days" value="3"
+                {% if days[3] == 1 %} checked {% endif %}>
+            <label for="day4">Thursday</label>
+        </div>
+        <div>
+            <input type="checkbox" id="day5" name="days" value="4"
+                {% if days[4] == 1 %} checked {% endif %}>
+            <label for="day5">Friday</label>
+        </div>
+        <div>
+            <input type="checkbox" id="day6" name="days" value="5"
+                {% if days[5] == 1 %} checked {% endif %}>
+            <label for="day6">Saturday</label>
+        </div>
+        <div>
+            <input type="checkbox" id="day7" name="days" value="6"
+                {% if days[6] == 1 %} checked {% endif %}>
+            <label for="day7">Sunday</label>
+        </div>
+
+
+  
+    </fieldset>
+
+    <!--Description-->
+    <label for="description">Description:</label>
+    <textarea id="description" name="description">{{ habit.description if habit else '' }}</textarea>
+
+    <!--Reps-->
+    <label for="reps">Reps (Optional):</label>
+    <input type="text" id="reps" name="reps" value="{{ habit.reps if habit else '' }}" required/>
+
+    <button type="submit" style="width: fit-content;">Save</button>
+</form>
+
+{% if habit %}
+<form method="post" action="{{ url_for('delete_habit', habit_id=habit.id) }}" onsubmit="return confirm('Are you sure you want to delete this habit?');" style="margin-top: 20px;">
+    <button type="submit" style="background-color: #e74c3c; color: white; border: none; padding: 10px 20px; cursor: pointer;">Delete Habit</button>
+</form>
+{% endif %}
+{% endblock %}

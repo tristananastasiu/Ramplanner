@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Your Habits</h2>
+
+<div class="habit-grid">
+  {% for habit in habits %}
+  <div class="habit-card {% if habit.id in completed_today %}completed{% else %}not-completed{% endif %}" id="card-{{ habit.id }}">
+
+    <div class="habit-card-header">
+      <!-- Left: toggle button -->
+      <button type="button"
+              class="toggle-btn"
+              id="btn-{{ habit.id }}"
+              data-habit-id="{{ habit.id }}">
+        {% if habit.id in completed_today %}Mark Undone{% else %}Mark Done{% endif %}
+      </button>
+
+      <!-- Right: edit gear -->
+      <a class="edit-link" href="{{ url_for('edit_habit', habit_id=habit.id) }}" title="Edit">
+        ⚙️
+      </a>
+    </div>
+
+    <div class="habit-card-body">
+      <h3 class="habit-name">{{ habit.name }}</h3>
+      <p class="habit-description">{{ habit.description }}</p>
+      <p class="habit-meta">
+        Total times completed: <strong>{{ habit.completions|length }}</strong>
+        {% if habit.__dict__.get('reps') is not none %}
+        <br>Total reps: <strong>{{ habit.reps }}</strong>
+        {% endif %}
+      </p>
+
+      <p class="habit-status" id="status-{{ habit.id }}" data-habit-name="{{ habit.name | e }}">
+        {% if habit.id in completed_today %}✅ {% else %}❌ {% endif %}
+        <span class="status-text">{% if habit.id in completed_today %}Done{% else %}Not Done{% endif %}</span>
+      </p>
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- single create card after all habits -->
+  <div class="habit-card create-card">
+    <a href="{{ url_for('create_habit') }}">
+      <button type="button" class="create-button">+ Create New Habit</button>
+    </a>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', async function () {
+      const habitId = this.dataset.habitId;
+      const statusSpan = document.getElementById('status-' + habitId);
+      const name = statusSpan.dataset.habitName || '';
+      const card = document.getElementById('card-' + habitId);
+      this.disabled = true;
+      try {
+        const resp = await fetch(`/habit/${habitId}/toggle_complete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        if (!resp.ok) throw new Error('Network response not ok');
+        const data = await resp.json();
+        if (data.done) {
+          // mark done UI
+          statusSpan.innerHTML = '✅ <span class="status-text">Done</span>';
+          card.classList.remove('not-completed');
+          card.classList.add('completed');
+          this.textContent = 'Mark Undone';
+        } else {
+          // mark undone UI
+          statusSpan.innerHTML = '❌ <span class="status-text">Not Done</span>';
+          card.classList.remove('completed');
+          card.classList.add('not-completed');
+          this.textContent = 'Mark Done';
+        }
+      } catch (err) {
+        console.error('Toggle error', err);
+        alert('Could not toggle habit completion. See console for details.');
+      } finally {
+        this.disabled = false;
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

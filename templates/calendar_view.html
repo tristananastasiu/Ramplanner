@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="calendar-nav">
+  <!-- Left arrow -->
+  <a href="{{ url_for('calendar_view', view_type=prev_view) }}" class="arrow left">&#8592;</a>
+
+  <!-- Current view label -->
+  <span class="current-view">{{ view_type|capitalize }} View</span>
+
+  <!-- Right arrow -->
+  <a href="{{ url_for('calendar_view', view_type=next_view) }}" class="arrow right">&#8594;</a>
+</div>
+
+{% if view_type == 'daily' %}
+  <!-- daily calendar table -->
+  <ul>
+    {% for habit in habits %}
+      <li style="margin-bottom: 0.6rem;">
+        <span id="status-{{ habit.id }}"
+              class="status {% if habit.id in completed_today %}done{% else %}not-done{% endif %}"
+              data-habit-name="{{ habit.name | e }}">
+          {% if habit.id in completed_today %}✅{% else %}❌{% endif %} {{ habit.name }}
+        </span>
+  
+        <button type="button"
+                class="toggle-btn"
+                id="btn-{{ habit.id }}"
+                data-habit-id="{{ habit.id }}">
+          {% if habit.id in completed_today %}Mark Undone{% else %}Mark Done{% endif %}
+        </button>
+      </li>
+    {% else %}
+      <p>No habits today!</p>
+    {% endfor %}
+  </ul>
+
+{% elif view_type == 'weekly' %}
+  <!-- weekly calendar table -->
+   <h2>Weekly Wip</h2>
+   {% set weekdays = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}
+
+   <style type="text/css">
+    .tg  {border-collapse:collapse;border-spacing:0;}
+    .tg td{border-color:black;border-style:solid;border-width:1px;font-family:Arial, sans-serif;font-size:14px;
+      overflow:hidden;padding:10px 5px;word-break:normal;}
+    .tg th{border-color:black;border-style:solid;border-width:1px;font-family:Arial, sans-serif;font-size:14px;
+      font-weight:normal;overflow:hidden;padding:10px 5px;word-break:normal;}
+    .tg .tg-0lax{text-align:left;vertical-align:top}
+    </style>
+    <table class="tg"><thead>
+      <tr>
+        {% for i in range(7) %}
+        <th class="tg-0lax {% if i == weekday %}highlight-day{% else %}dehighlight-day{% endif %}">
+          {{ weekdays[i] }}
+        </th>
+       {% endfor %}
+    
+      </tr></thead>
+    <tbody>
+      <tr>
+        {% for i in range(7) %}
+          <td class="tg-0lax {% if i == weekday %}highlight-day{% else %}dehighlight-day{% endif %}">
+            {% for habit in week_habits[i] %}
+            <li>
+              {% if i == weekday%}
+                <span id="status-{{ habit.id }}"
+                  class="status {% if habit.id in completed_today %}done{% else %}not-done{% endif %}"
+                  data-habit-name="{{ habit.name | e }}">
+                  {% if habit.id in completed_today %}✅{% else %}❌{% endif %} {{ habit.name }}
+                </span>
+    
+                <button type="button"
+                  class="toggle-btn"
+                  id="btn-{{ habit.id }}"
+                  data-habit-id="{{ habit.id }}">
+                  {% if habit.id in completed_today %}Mark Undone{% else %}Mark Done{% endif %}
+                </button>
+              {% else %}
+                {{ habit.name }}
+              {% endif %}
+            </li>
+            {% else %}
+              <li>No habits</li>
+            {% endfor %}
+          </td>
+        {% endfor %}
+      </tr>
+    </tbody>
+    </table>
+
+  
+{% elif view_type == 'monthly' %}
+  <!-- monthly calendar table -->
+  <h2>Monthly Wip</h2>
+
+  {% elif view_type == 'yearly' %}
+  <!-- yearly calendar table -->
+  <h2>Yearly Wip</h2>
+
+{% endif %}
+
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', async function () {
+      const habitId = this.dataset.habitId;
+      const statusSpan = document.getElementById('status-' + habitId);
+      const name = statusSpan.dataset.habitName || statusSpan.textContent.replace(/^[^\s]+\s*/, '');
+      this.disabled = true;
+
+      try {
+        const resp = await fetch(`/habit/${habitId}/toggle_complete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (!resp.ok) throw new Error('Network response not ok');
+
+        const data = await resp.json();
+
+        if (data.done) {
+          statusSpan.textContent = '✅ ' + name;
+          statusSpan.classList.remove('not-done');
+          statusSpan.classList.add('done');
+          this.textContent = 'Mark Undone';
+        } else {
+          statusSpan.textContent = '❌ ' + name;
+          statusSpan.classList.remove('done');
+          statusSpan.classList.add('not-done');
+          this.textContent = 'Mark Done';
+        }
+      } catch (err) {
+        console.error('Toggle error:', err);
+        alert('Could not toggle habit completion. See console for details.');
+      } finally {
+        this.disabled = false;
+      }
+    });
+  });
+});
+</script>
+
+<style>
+.status.done { color: green; }
+.status.not-done { color: red; }
+.toggle-btn {
+  margin-left: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+</style>
+{% endblock %}
+
